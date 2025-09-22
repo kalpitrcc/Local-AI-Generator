@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Generator</title>
+  <style>
+    :root {
+      --bg1: #f8fafc;
+      --bg2: #eef2ff;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --brand: #4f46e5;
+      --danger: #dc2626;
+      --ring: rgba(79, 70, 229, .35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 820px;
+      margin: 6vh auto;
+      padding: 0 16px;
+    }
+
+    .title {
+      text-align: center;
+      margin-bottom: 16px;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(2, 6, 23, .08);
+      padding: 20px;
+      border: 1px solid #e2e8f0;
+    }
+
+    label {
+      display: block;
+      margin: 8px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 12px 14px;
+      font-size: 16px;
+      line-height: 1.45;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      resize: vertical;
+      background: #fff;
+      transition: border .15s, box-shadow .15s;
+    }
+
+    textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      appearance: none;
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform .05s ease, filter .2s ease, background .2s ease;
+    }
+
+    button:hover {
+      filter: brightness(1.05);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button[disabled] {
+      opacity: .7;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, .6);
+      border-top-color: #fff;
+      animation: spin 1s linear infinite;
+      display: none;
+    }
+
+    button.loading .spinner {
+      display: inline-block;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .info {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .alert {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .output {
+      margin-top: 20px;
+      background: #0b1021;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      overflow: auto;
+      white-space: pre-wrap;
+      min-height: 80px;
+      border: 1px solid #1f2a44;
+    }
+
+    .footer {
+      margin-top: 12px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1 class="title">Pushpa AI Generator</h1>
+    <div class="card">
+      <form id="gen-form" action="" method="post" novalidate>
+        <label for="prompt">Your prompt</label>
+        <textarea id="prompt" name="prompt" placeholder="e.g., Write a short poem about the ocean..."
+          required></textarea>
+        <div class="actions">
+          <button id="submit-btn" type="submit">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-label">Generate</span>
+          </button>
+          <span class="muted">Connected to local Ollama instance</span>
+        </div>
+        <div class="info">Endpoint: {{ endpoint }} | Model: {{ model_name }}</div>
+
+        <!-- Show errors when response starts with 'Error:' -->
+        <div class="alert {{ 'show' if response and response.startswith('Error:') else '' }}" role="alert">
+          {{ response }}
+        </div>
+      </form>
+
+      <!-- Only show model output when not an error -->
+      <div class="output" id="output">{{ '' if response and response.startswith('Error:') else (response or '') }}</div>
+    </div>
+    <div class="footer">Using local Ollama. Make sure Ollama is running on the configured endpoint.</div>
+  </div>
+
+  <script>
+    (function () {
+      var form = document.getElementById('gen-form');
+      var btn = document.getElementById('submit-btn');
+      form.addEventListener('submit', function () {
+        btn.classList.add('loading');
+        btn.setAttribute('disabled', 'disabled');
+      });
+    })();
+  </script>
+</body>
+<marquee>Kalpit</marquee>
+
+</html>
+"""
